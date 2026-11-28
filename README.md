@@ -7,16 +7,16 @@
 
 For our COSC 4347 group project, we're building an occupancy counter that keeps track of people entering and leaving a room or building. The system uses photoelectric sensors to detect people passing through an entrance, updates the current occupancy count, and shows the count on a four-digit seven-segment display.
 
-We also need the two microcontroller boards to communicate wirelessly, with authentication and encryption for the data being sent between them. The project includes a buzzer for entry and exit sounds and an indication when the space reaches its maximum capacity.
+We also need the two microcontroller boards to communicate wirelessly, with authentication and encryption for the data being sent between them. The project includes a buzzer for entry and exit sounds and a "FULL" indication when the space reaches its maximum capacity.
 
 ## What the system needs to do
 
-- **Count entries and exits:** Use two photoelectric beam sensors, placed about 1 meter apart near a doorway, to detect people entering and leaving. Entries add to the count, and exits subtract from it.
-- **Keep track of occupancy:** Combine the entry and exit counts to get the number of people currently inside. The counting logic also needs to account for possible errors when people use the same doorway in both directions.
+- **Count entries and exits:** Use two photoelectric beam sensors, placed about 1 meter apart near a doorway, to detect people entering and another sensor to detect people leaving. Entries add to the count, and exits subtract from it.
+- **Keep track of occupancy:** Combine the entry and exit counts to get the number of people currently inside. The counting logic also needs to account for possible errors when people use the same doorway in both directions (i.e. if the count would drop below zero, that must be prevented).
 - **Send data wirelessly:** Use nRF24L01+ 2.4 GHz radio modules to exchange timestamped counter data between the boards.
 - **Authenticate and encrypt messages:** Use the authentication and encryption code provided by Dr. Rasheed for the required communication protocols, including encrypted data transfer and key exchange. We should mostly be able to integrate it through library functions rather than write the encryption system ourselves. We may make changes later if we run into bugs or decide to add something.
 - **Display the count:** Show the current occupancy on a four-digit seven-segment display. The project calls for a maximum count of 9,999, a `FULL` message at capacity, and animated directional arrows when nobody is passing through.
-- **Play entry and exit sounds:** Use a buzzer with different sounds for entering and leaving. The project also calls for updating those sounds wirelessly using encrypted messages.
+- **Play entry and exit sounds:** Use a buzzer with different sounds for entering and leaving.
 
 ## Hardware and software
 
@@ -47,10 +47,11 @@ These are the things we've worked through or still need to finish:
 - [x] Switched Board B to the STM32 Nucleo-F411RE.
 - [x] Set the Nucleo's `JP5` jumper to `U5V` for USB power and updated its interface firmware.
 - [x] Tested the Nucleo with a blinking LED program and serial output to Tera Term.
-- [ ] Get the nRF24L01+ radios communicating between the two boards.
-- [ ] Connect the photoelectric sensors and write the entry/exit counting logic.
+- [x] Get the nRF24L01+ radios communicating between the two boards.
+- [x] Set up the seven-segment display and buzzer.
+- [x] Connect the photoelectric sensors.
+- [ ] Write the entry/exit counting logic.
 - [ ] Integrate and test the professor-provided authentication and encryption code.
-- [ ] Set up the seven-segment display and buzzer.
 - [ ] Put everything together and test the full system.
 - [ ] Document the final results and demo.
 
