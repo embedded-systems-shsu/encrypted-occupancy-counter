@@ -2,7 +2,7 @@
 #include "mbed.h"
 #include "nRF24L01P.h"
 
-nRF24L01P my_nrf24l01p(D11, D12, D13, D2, D0, D7);    // mosi, miso, sck, csn, ce, irq
+nRF24L01P my_nrf24l01p(D11, D12, D13, D2, D4, D7);    // mosi, miso, sck, csn, ce, irq
 //pin used by frdm k64f platform
 //DigitalOut myled1(LED1);
 //DigitalOut myled2(LED2);
