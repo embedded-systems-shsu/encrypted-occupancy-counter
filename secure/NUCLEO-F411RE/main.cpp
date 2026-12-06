@@ -37,7 +37,7 @@ bool sendSound(uint8_t sound) {
     // Two notes per sound: frequency in Hz, duration in ms.
     const uint16_t notes[3][4] = {
         {500, 200, 1800, 300},   // Entry
-        {1800, 200, 500, 300},   // Exit
+        {1800, 80, 500, 80},   // Exit
         {1200, 200, 2200, 300}   // Warning
     };
     uint8_t data[8];
