@@ -1,6 +1,6 @@
 # Report info - some notes Esra and Tyler can use for the report
 
-Plz generally follow Dr. Rasheed's template on Blackboard and keep using our existing report. Once we get to a working demo, plz double check everything matches what we ended up using/doing.
+Plz generally follow Dr. Rasheed's template on Blackboard and keep using our existing report. The basic counting system has been tested on both boards. We can use the results below for the report and add the encryption results once we have them.
 
 ## Board setup
 
@@ -49,14 +49,53 @@ We suspected that the entry sensor signal might be unstable, possibly from elect
 | 100 ms | Each exit consistently caused one false entry, so occupancy effectively stayed the same. |
 | 200 ms | Entries and exits worked correctly, with no false entries observed during the test. |
 
-We kept the debounce time at 200 ms. This also helps avoid counting someone twice if the beam briefly clears between their legs. A blockage shorter than 200 ms may be missed, and two people passing through very close together may be counted as one. We still need to check this with actual walk-throughs.
+We kept the debounce time at 200 ms. This also helps avoid counting someone twice if the beam briefly clears between their legs. A blockage shorter than 200 ms may be missed, and two people passing through very close together may be counted as one. Erik later tested actual walk-throughs with the 200 ms setting, and they worked correctly.
 
 The longer debounce time resolved the behavior we observed. We did not isolate the buzzer or display, measure the sensor signal, or confirm the electrical cause. If the issue comes back, we can check the sensor wiring, grounding and signal voltage and try running the code with the buzzer or display disabled.
+
+## Display compilation issue (Dec 5)
+
+When building the LPC code in Mbed Studio, we got errors because MODE_NORMAL in Esra's display.cpp had the same name as a value used in Mbed's CAN library. We renamed the three display modes to DISPLAY_NORMAL, DISPLAY_WARNING and DISPLAY_FULL. The LPC built and ran after this change. The display logic stayed the same.
+
+## Radios stopped communicating (Dec 5-6)
+
+After taking a break during testing, both boards could still detect their own sensor events, but the wireless counts stopped updating. Board B counted exits locally and Board A still counted entries, but exits no longer changed the occupancy on Board A.
+
+Erik unplugged both boards for 10 seconds and then powered them back on. Communication started working again, and all of the basic hardware tests below passed afterward. No radio code changes or wiring changes were needed for this recovery. We don't know why communication stopped. If it happens again, we can check the radio power and connections, and look at how the radio driver handles receiving and sending packets. Resetting just one board can also cause the running exit totals to get out of sync, so we reset both boards when starting a new counting session.
 
 ## Security and audio
 
 Hudson wrote the authentication, data exchange and key exchange code in AuthTest/. Erik and Tyler are working on the AE engine. Samuel wrote the audio transfer code. Esra reported that she tested it with dummy encryption: a 16-note sound was sent in six fragments, reassembled and loaded. Out-of-order and duplicate fragments were handled, and a changed ciphertext was rejected in that test. The basic counting code currently sends plaintext packets.
 
-## Experimental results and user's manual
+## Basic hardware test results (Dec 5-6)
 
-The November 28 repo mains were used for the original hardware tests. The new counting logic also has a small computer test in tests/counter_test.cpp.
+Erik built and flashed both boards in Mbed Studio with the display naming fix and the 200 ms debounce time. After the power cycle mentioned above, all 19 basic hardware checks passed on our actual setup.
+
+| Test | Result |
+|---|---|
+| LPC1768 compilation and flashing | Passed |
+| Nucleo compilation and flashing | Passed |
+| Entry detection | Passed |
+| Exit detection | Passed |
+| Two-way wireless communication | Passed |
+| Basic counting sequence | Passed |
+| Exit at zero | Passed |
+| Hold entry beam blocked | Passed |
+| Hold exit beam blocked | Passed |
+| Entry and exit sounds | Passed |
+| Idle animation after entry | Passed |
+| Idle animation after exit | Passed |
+| 20 entries and 20 exits | Passed |
+| Actual walk-throughs | Passed |
+| Near-capacity warning | Passed |
+| FULL display | Passed |
+| Exit while FULL | Passed |
+| Warning clears | Passed |
+| Restore capacity | Passed |
+
+We used a temporary capacity of 10 to test the warning and FULL behavior, then restored the capacity to 9999. Erik took screenshots and videos during testing and is sharing them in Discord with descriptions for the report.
+
+These results cover the basic system using plaintext wireless messages. We'll test the same functionality again after adding authentication, encryption and wireless audio updates. The temporary radio communication issue was resolved by power cycling during testing; long-term radio reliability hasn't been established yet.
+
+The November 28 repo mains were used for the original hardware tests. The counting logic also has a small computer test in tests/counter_test.cpp for debounce, counting, duplicate and missed exit totals, capacity and packet size.
+

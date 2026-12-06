@@ -1,22 +1,25 @@
 # Tests and demo stuff
 
-Some things we can check during our final testing and show in the demo. We'll use our actual results and pictures for the report.
+## Basic hardware tests (Dec 5-6)
+
+All 19 basic hardware checks passed with both boards running the counting code and a 200 ms debounce time. See REPORT-INFO.md for the results and the issues we ran into. Screenshots and videos from Erik's tests are in Discord. The capacity was restored to 9999 after testing the warning and FULL display at 10.
+
+## Remaining tests
 
 | Test | Expected behavior |
 |---|---|
-| Reset both boards with clear beams | Occupancy 0 |
-| Two entries, two exits | 0 -> 1 -> 2 -> 1 -> 0, with different sounds |
-| Exit at 0 | Occupancy stays at 0 |
-| Hold a beam blocked, clear it, then block it again | One count per blockage |
-| Wait more than 10 seconds at normal occupancy | Moving dashes in last direction |
-| Temporarily set capacity to 10 | Warning at 9, FULL at 10, warning clears below 8 |
-| Send the same exit total again | Occupancy stays the same |
-| Miss an exit packet, then receive a newer total | All new exits counted once |
-| 20 entries and 20 exits | 20 then 0 |
-| Authentication and key exchange | Both boards verify the exchange |
+| Completed AE engine (computer tests) | Expected ciphertext/tag match, decryption works, changed data rejected |
+| Authentication | Both boards verify the exchange |
+| Key exchange | Both boards agree on the key |
 | Encrypted count with valid tag | Count updates and ACK is received |
 | Wrong key, changed tag or replay | Message rejected or ignored without changing occupancy |
 | Encrypted sound update | New sound plays |
 | Corrupted or incomplete sound update | Previous sound retained |
+| Repeat the basic hardware tests with encryption enabled | Counting, display, sounds and idle animation still work |
+| Leave both boards running and test again | Wireless counts continue updating |
 
-For the video demo we can show the setup, entry/exit counting, FULL/idle display, authentication and encrypted messages, and the sound update. The live demo is separate from the recorded video.
+The computer counting tests also cover duplicate and skipped exit totals. We can check those with the final radio code if possible.
+
+## Demo
+
+For the demo we can show the setup, entry/exit counting, FULL/idle display, authentication and encrypted messages, and the sound update. The live demo and recorded video are separate. We'll use the actual results and pictures for the report.
