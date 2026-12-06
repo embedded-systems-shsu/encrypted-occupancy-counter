@@ -12,7 +12,7 @@ const int k_size = 16;
 const int c_size = 16;
 const int t_size = 8;
 
-void auth_init(bool boardA, const uint8_t seed[24]);
+void auth_init(bool boardA, uint32_t bootNumber);
 bool isValid();
 bool is_valid();
 bool sessionReady();
@@ -23,11 +23,11 @@ bool verify_t(const uint8_t tag[], const uint8_t expectedTag[], int length);
 bool startVerify();
 bool respondVerify();
 bool start_keys();
-bool respond_keys();
+bool respond_keys(const uint8_t Kr[16]);
 bool sendData(uint8_t data[], int length);
 bool receiveData(uint8_t data[], int length);
 
-// Shared session encryption for Samuel's audio code.
+// Encryption under the exchanged key Kr for Samuel's audio code.
 bool auth_encrypt_audio(const uint8_t *ad, int adLength, const uint8_t *plain,
                         int length, uint8_t nonce[12], uint8_t *cipher, uint8_t tag[8]);
 bool auth_decrypt_audio(const uint8_t *ad, int adLength, const uint8_t nonce[12],

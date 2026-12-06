@@ -14,7 +14,7 @@ We also need the two microcontroller boards to communicate wirelessly, with auth
 - **Count entries and exits:** Use two photoelectric beam sensors, placed about 1 meter apart near a doorway, to detect people entering and another sensor to detect people leaving. Entries add to the count, and exits subtract from it.
 - **Keep track of occupancy:** Combine the entry and exit counts to get the number of people currently inside. The counting logic also needs to account for possible errors when people use the same doorway in both directions (i.e. if the count would drop below zero, that must be prevented).
 - **Send data wirelessly:** Use nRF24L01+ 2.4 GHz radio modules to exchange timestamped counter data between the boards.
-- **Authenticate and encrypt messages:** Use the authentication and encryption code provided by Dr. Rasheed for the required communication protocols, including encrypted data transfer and key exchange. We should mostly be able to integrate it through library functions rather than write the encryption system ourselves. We may make changes later if we run into bugs or decide to add something.
+- **Authenticate and encrypt messages:** Implement Dr. Rasheed's three communication protocols and AE algorithm. We use fixed keys and a boot number with a message counter to make nonces. See [Security integration](documentation/SECURITY-INTEGRATION.md) for the details.
 - **Display the count:** Show the current occupancy on a four-digit seven-segment display. The project calls for a maximum count of 9,999, a `FULL` message at capacity, and animated directional arrows when nobody is passing through.
 - **Play entry and exit sounds:** Use a buzzer with different sounds for entering and leaving.
 
@@ -50,8 +50,8 @@ These are the things we've worked through or still need to finish:
 - [x] Get the nRF24L01+ radios communicating between the two boards.
 - [x] Set up the seven-segment display and buzzer.
 - [x] Connect the photoelectric sensors.
-- [ ] Write the entry/exit counting logic.
-- [ ] Integrate and test the professor-provided authentication and encryption code.
+- [x] Write the entry/exit counting logic and test the basic system on both boards.
+- [ ] Finish and test our AE engine and secure communication.
 - [ ] Put everything together and test the full system.
 - [ ] Document the final results and demo.
 

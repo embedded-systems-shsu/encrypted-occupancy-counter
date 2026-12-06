@@ -51,7 +51,7 @@ bool sendSound(uint8_t sound) {
 int main() {
     setupRadio(my_nrf24l01p);
     audio_t5_init(auth_encrypt_audio, auth_decrypt_audio, radioSend24, nullptr);
-    readBootSeed(false);
+    auth_init(false, readBootNumber());
     timer.start();
     sensorThread.start(countExits);
     int lastOccupancy = -1;
