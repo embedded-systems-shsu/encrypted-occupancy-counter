@@ -1,31 +1,19 @@
 # Security integration
 
-Hudson's auth.cpp and auth.h are in AuthTest/. Tyler and Erik are working on the AE engine, and Samuel wrote the audio transfer code.
-
-## AE engine
-
-Dr. Rasheed's PDF has seven parts: keyed permutation, initialization, associated data, encryption, tag generation, decryption and verification. The key is 16 bytes, nonce is 12 bytes, state is 16 bytes and tag is 8 bytes. Plaintext and associated data are each shorter than 250 bytes.
-
-We can use the same encrypt/decrypt functions for Hudson's communications code and Samuel's audio code. We need to agree on the function arguments, bit order and partial blocks. A failed tag check should discard the message. Each nonce needs to be unique for its key.
+Hudson wrote the original authentication, data exchange and key exchange functions in AuthTest/. Erik connected them to the shared AE engine and the radio setup. Tyler is working on AE parts A-C, and Erik wrote parts D-G.
 
 ## Communications
 
-- startVerify() / respondVerify(): authentication (0xAAAA).
-- sendData() / receiveData(): encrypted data exchange and ACK (0xD5AB).
-- start_keys() / respond_keys(): key exchange (0xBDEF).
+Board B starts the exchanges and Board A responds. Both boards use our existing 24-byte radio setup. Each security packet has a 4-byte header (protocol code, step and fragment index) and 20 bytes for the encrypted frame. The frame contains a 12-byte nonce, ciphertext and 8-byte tag. The protocol, step, data length and handshake nonces are included in the associated data.
 
-Both new mains use my_nrf24l01p, the same radio name Hudson uses. A few things to work through with Hudson when we connect the AE engine:
+- Authentication (0xAAAA): Board B sends an encrypted challenge under K1. A returns the challenge encrypted under K1. B checks it and sends an authenticated ACK.
+- Key exchange (0xBDEF): B sends a request. A sends a new session key encrypted under KTx. B sends the key back encrypted under K1. A compares it and sends an authenticated ACK under the new session key.
+- Data exchange (0xD5AB): Each board encrypts its timestamped counter packet under the session key. The receiver checks the tag and sends an encrypted ACK containing the accepted packet's nonce. B sends exits first, then A sends its entry count and occupancy.
 
-- auth.h declares is_valid() but auth.cpp uses isValid() and has an is_valid variable. The data/DATA names also differ.
-- Fill in the encryption, decryption, tag and key/nonce handling. Some of the buffers still need to be filled before they are used. Return the verified data to the caller.
-- The current timeout is 10 ms. We can check how much time the boards actually need for a response.
-- Our counting and audio packets are 24 bytes. Hudson sends the codes, ciphertext and tags separately. The current radio setup uses fixed-size packets, so we need to agree on how to send those pieces, including the nonce and timestamp.
-- Decide which board starts each exchange and how we handle sensor readings while waiting for a response. Verify tags before using the data or sending an ACK. Check for repeated messages.
+Each board uses a fresh random boot seed entered through serial. Nonces have a boot prefix and increasing counter. The session uses both authentication nonces, and the receiver checks the peer prefix and increasing counter before accepting data. The two demo keys in auth_keys.h are public example keys for class. Both boards would need matching privately provisioned keys for actual security. The custom AE algorithm is from Dr. Rasheed's PDF and is intended for our course project.
 
-The current counting mains use plaintext packets while we get the AE and communications code together.
+The secure mains are in secure/. The basic mains remain available for hardware testing. Sensor counting runs in a separate thread so the board can keep sampling while waiting for radio responses. If a secure exchange fails, both boards try to authenticate again without clearing their counts. Both boards still need to start a new counting session together if either is reset.
 
-## Audio
+Two small fixes to the provided radio driver: check the RX FIFO's reported pipe even after the receive flag is cleared, and stop waiting after 100 ms if a transmit never finishes. These are potential reliability improvements; the earlier radio outage's cause is still unknown.
 
-Samuel's audio_task5 files already have callbacks for encryption, decryption and sending packets. Esra tested them with dummy encryption and her buzzer driver. Her suggestions were to protect the sound ID with the tag and reject replayed messages. The sequence number used for replay checks also needs to be protected.
-
-We need to connect the real AE functions, make the sender usable on the Nucleo and confirm the LPC received and loaded the sound.
+The AE engine and secure hardware exchanges still need to be tested together after Tyler finishes A-C.

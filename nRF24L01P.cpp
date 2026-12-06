@@ -916,7 +916,8 @@ bool nRF24L01P::readable(int pipe) {
  
     int status = getStatusRegister();
  
-    return ( ( status & _NRF24L01P_STATUS_RX_DR ) && ( ( ( status & _NRF24L01P_STATUS_RX_P_NO ) >> 1 ) == ( pipe & 0x7 ) ) );
+    // RX_DR can be cleared while more packets are still in the FIFO.
+    return ( ( ( status & _NRF24L01P_STATUS_RX_P_NO ) >> 1 ) == ( pipe & 0x7 ) );
  
 }
  
@@ -958,7 +959,14 @@ int nRF24L01P::write(int pipe, char *data, int count) {
     wait_us(_NRF24L01P_TIMING_Thce_us);
     disable();
  
+    Timer timeout;
+    timeout.start();
     while ( !( getStatusRegister() & (_NRF24L01P_STATUS_TX_DS | _NRF24L01P_STATUS_MAX_RT) ) ) {
+        if (timeout.elapsed_time() >= std::chrono::milliseconds(100)) {
+            flushTx();
+            count = -1;
+            break;
+        }
     }
     
     int s = getStatusRegister();
