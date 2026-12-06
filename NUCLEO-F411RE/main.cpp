@@ -1,105 +1,42 @@
-//main.cpp file+++++++++++++++++++++++++++++++++++++++++
 #include "mbed.h"
-#include "nRF24L01P.h"
+#include "radio_setup.h"
+#include "counter.h"
 
 DigitalIn optoSensor(D15);
-nRF24L01P my_nrf24l01p(D11, D12, D13, D2, D4, D7);    // mosi, miso, sck, csn, ce, irq
-//pin used by frdm k64f platform
-//DigitalOut myled1(LED1);
-//DigitalOut myled2(LED2);
-int TrCounter = 0;
+nRF24L01P my_nrf24l01p(D11, D12, D13, D2, D4, D7);
+
 int main() {
+    setupRadio(my_nrf24l01p);
+    Timer timer;
+    timer.start();
+    Beam beam(optoSensor == 0, 0);
+    uint32_t exitTotal = 0;
+    uint32_t lastSend = 0;
+    int lastOccupancy = -1;
+    uint32_t lastEntryTotal = 0;
+    printf("Board B ready (plaintext test)\n");
 
-    // The nRF24L01+ supports transfers from 1 to 32 bytes, but Sparkfun's
-    //  "Nordic Serial Interface Board" (http://www.sparkfun.com/products/9019)
-    //  only handles 4 byte transfers in the ATMega code.
-
-#define TRANSFER_SIZE   24
-    char txData[TRANSFER_SIZE], rxData[TRANSFER_SIZE];
-    int txDataCnt = 0;
-    int rxDataCnt = 0;
-    my_nrf24l01p.powerUp();
-    my_nrf24l01p.setRfOutputPower(-6);
-    my_nrf24l01p.setTxAddress((0x1F22676D90), DEFAULT_NRF24L01P_ADDRESS_WIDTH);
-    my_nrf24l01p.setRxAddress((0x1F22676D90), DEFAULT_NRF24L01P_ADDRESS_WIDTH);
-    my_nrf24l01p.setAirDataRate(2000);
-    // Display the (default) setup of the nRF24L01+ chip
-    printf("nRF24L01+ Frequency    : %d MHz\r\n", my_nrf24l01p.getRfFrequency());
-    printf("nRF24L01+ Output power : %d dBm\r\n", my_nrf24l01p.getRfOutputPower());
-    printf("nRF24L01+ Data Rate    : %d kbps\r\n", my_nrf24l01p.getAirDataRate());
-    printf("nRF24L01+ TX Address   : 0x%010llX\r\n", my_nrf24l01p.getTxAddress());
-    printf("nRF24L01+ RX Address   : 0x%010llX\r\n", my_nrf24l01p.getRxAddress());
-    my_nrf24l01p.setTransferSize(TRANSFER_SIZE);
-    my_nrf24l01p.setReceiveMode();
-    my_nrf24l01p.enable();
-
-    while (1) {
-
-        // If we've received anything over the host serial link...
-        txData[0] = 'A';
-        txData[1] = 'B';
-        txData[2] = 'C';
-        txData[3] = 'D';
-
-        txData[4] = 'E';
-        txData[5] = 'F';
-        txData[6] = 'G';
-        txData[7] = 'H';
-
-        txData[8] = 'I';
-        txData[9] = 'J';
-        txData[10] = 'K';
-        txData[11] = 'L';
-
-        txData[12] = 'M';
-        txData[13] = 'N';
-        txData[14] = 'O';
-        txData[15] = 'P';
-
-        txData[16] = 'Q';
-        txData[17] = 'R';
-        txData[18] = 'S';
-        txData[19] = 'T';
-
-        txData[20] = 'U';
-        txData[21] = 'V';
-        txData[22] = 'W';
-        txData[23] = 'X';
-
-        txDataCnt = 24;
-
-        // ...add it to the transmit buffer
-       // If the transmit buffer is full
-        if (txDataCnt >= sizeof(txData))
-        {
-            // Send the transmitbuffer via the nRF24L01+
-
-            TrCounter = my_nrf24l01p.write(NRF24L01P_PIPE_P0, txData, txDataCnt);
-            // wait_us(500000);
-            printf("sending data of size %d\n", TrCounter);
-            //Toggle LED1 (to help debug Host -> nRF24L01+ communication)
-           // myled1 = !myled1;
+    while (true) {
+        uint32_t now = std::chrono::duration_cast<std::chrono::milliseconds>(timer.elapsed_time()).count();
+        if (beam.update(optoSensor == 0, now)) {
+            exitTotal++;
+            printf("Exit total: %lu\n", (unsigned long)exitTotal);
         }
 
-        // If we've received anything in the nRF24L01+...
-        if (my_nrf24l01p.readable()) {
-            // ...read the data into the receive buffer
-            rxDataCnt = my_nrf24l01p.read(NRF24L01P_PIPE_P0, rxData, sizeof(rxData));
-            printf("receiving data of size: %d", rxDataCnt);
-            // Display the receive buffer contents via the host serial link
-            printf(", Data=");
-            for (int i = 0; rxDataCnt > 0; rxDataCnt--, i++) printf("%c", rxData[i]);
-            printf("\n");
-            //myled2 = !myled2;
+        if (now - lastSend >= 200) {
+            Packet packet = {EXIT_PACKET, now, exitTotal, 0, 0, 0};
+            sendPacket(my_nrf24l01p, packet);
+            lastSend = now;
         }
 
-        if (optoSensor == 1) {
-            printf("no object detected\n");
+        Packet packet;
+        if (receivePacket(my_nrf24l01p, packet) && packet.type == STATUS_PACKET) {
+            if ((int)packet.occupancy != lastOccupancy || packet.entryTotal != lastEntryTotal) {
+                lastOccupancy = packet.occupancy;
+                lastEntryTotal = packet.entryTotal;
+                printf("Entry total: %lu. Occupancy from A: %d\n", (unsigned long)lastEntryTotal, lastOccupancy);
+            }
         }
-        else {
-            printf("object detected!\n");
-        }
-
-        ThisThread::sleep_for(100ms);
+        ThisThread::sleep_for(2ms);
     }
 }
