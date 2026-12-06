@@ -17,3 +17,13 @@ The secure mains are in secure/. The basic mains remain available for hardware t
 Two small fixes to the provided radio driver: check the RX FIFO's reported pipe even after the receive flag is cleared, and stop waiting after 100 ms if a transmit never finishes. These are potential reliability improvements; the earlier radio outage's cause is still unknown.
 
 The AE engine and secure hardware exchanges still need to be tested together after Tyler finishes A-C.
+
+## Audio
+
+Samuel wrote audio_task5.cpp and audio_task5.h, including the packet format and the code for splitting and putting sounds back together. Erik connected his callbacks to the session encryption and radio functions. The sound ID, sequence, version and length are checked with the authentication tag. Old updates are rejected. Esra's buzzer_load_sound() checks and loads the new notes.
+
+Board B uses its blue user button to send a new sound to Board A. Hold the button for about half a second and release it. Each successful update moves to the next sound (entry, exit, warning, then back to entry). The replacement notes are in sendSound() in secure/NUCLEO-F411RE/main.cpp. Each note is a frequency in Hz and a duration in ms. Samuel's code supports up to 16 notes per sound and uses up to six 24-byte packets. The current button presets use two notes each.
+
+B tells A that a sound update is coming in its encrypted counter packet. After the regular counter exchange, B sends the encrypted sound and A sends back an encrypted result. Both sensor threads keep counting during the transfer.
+
+The complete AE engine and the audio transfer still need to be tested on the boards.
