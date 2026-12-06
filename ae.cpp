@@ -1,12 +1,23 @@
 #include "ae.h"
+#include <stdint.h>
 
 // Tyler: parts A-C. Erik: parts D-G and the shared functions.
 // S0 is bit 0 of state[0], S127 is bit 7 of state[15].
 // Key, nonce, AD, plaintext and tag use the same bit order.
-static const bool coreReady = false; // Tyler: set true when A-C are done
+static const bool coreReady = true; // Tyler: set true when A-C are done
 
 static inline uint8_t getBit(const uint8_t *bytes, int bit) {
     return (bytes[bit / 8] >> (bit % 8)) & 1;
+}
+
+static void setBit(uint8_t *bytes, int bit, bool value) {
+    int byteIndex = bit / 8;
+    int bitIndex = bit % 8;
+
+    if (value)
+        bytes[byteIndex] |= (1 << bitIndex);
+    else
+        bytes[byteIndex] &= ~(1 << bitIndex);
 }
 
 static void xorFrame(uint8_t state[16], uint8_t frame) {
@@ -15,37 +26,46 @@ static void xorFrame(uint8_t state[16], uint8_t frame) {
 
 // A. Keyed permutation (Pn)
 static void keyedPermutation(uint8_t state[16], const uint8_t key[16], int rounds) {
-    // Tyler plz put ur code here :3
-    // Each round: get the feedback bit from the PDF, shift S0-S126,
-    // then put the feedback bit in S127. Use getBit() for S and K.
-    // Start the key bit index at 0 for each call to Pn.
-    (void)state;
-    (void)key;
-    (void)rounds;
+    for (int i = 0; i < rounds; i++) {
+        uint8_t firstBit = getBit(state, 0);
+        uint8_t secondBit = getBit(state, 47);
+        uint8_t thirdBit = getBit(state, 70);
+        uint8_t fourthBit = getBit(state, 85);
+        uint8_t fifthBit = getBit(state, 91);
+        uint8_t keyBit = getBit(key, i % 128);
+
+        uint8_t feedbackBit = firstBit ^ secondBit ^!(thirdBit & fourthBit) ^ fifthBit ^ keyBit;
+        for (int j = 0; j < 127; j++) {
+            setBit(state, j, getBit(state, j + 1));
+        }
+        setBit(state, 127, feedbackBit);
+    }
 }
 
 // B. Initialization (key setup and nonce setup)
 static void initialize(uint8_t state[16], const uint8_t key[16], const uint8_t nonce[12]) {
-    // Tyler plz put ur code here :3
-    // Zero all 16 state bytes, then call keyedPermutation(..., 1024).
-    // For each of the three 4-byte nonce blocks: xorFrame(state, 1),
-    // call P640, then XOR the nonce block into state[12] through state[15].
-    (void)state;
-    (void)key;
-    (void)nonce;
+     for (int i = 0; i < 16; i++) {
+        state[i] = 0; 
+    }
+    keyedPermutation(state, key, 1024);
+    for (int j = 0; j < 12; j += 4) {
+        xorFrame(state, 1);
+        keyedPermutation(state, key, 640);
+        for (int k = 0; k < 4; k++) {
+            state[12 + k] ^= nonce[j + k];
+        }
+    }
 }
 
 // C. Associated data (AD)
 static void processAD(uint8_t state[16], const uint8_t key[16], const uint8_t *ad, int length) {
-    // Tyler plz put ur code here :3
-    // Work through AD 4 bytes at a time, like the loop in encryptData().
-    // For each block: xorFrame(state, 3), call P640, then XOR the AD
-    // bytes into state[12] onward. For a short block use only its bytes.
-    // If length is 0 there are no blocks to process.
-    (void)state;
-    (void)key;
-    (void)ad;
-    (void)length;
+    for (int i = 0; i < length; i += 4) {
+        xorFrame(state, 3);
+        keyedPermutation(state, key, 640);
+        for (int j = 0; j < 4 && i + j < length; j++) {
+            state[12 + j] ^= ad[i + j];
+        }
+    }
 }
 
 // D. Encryption
