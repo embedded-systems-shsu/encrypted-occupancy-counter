@@ -10,16 +10,6 @@ static inline uint8_t getBit(const uint8_t *bytes, int bit) {
     return (bytes[bit / 8] >> (bit % 8)) & 1;
 }
 
-static void setBit(uint8_t *bytes, int bit, bool value) {
-    int byteIndex = bit / 8;
-    int bitIndex = bit % 8;
-
-    if (value)
-        bytes[byteIndex] |= (1 << bitIndex);
-    else
-        bytes[byteIndex] &= ~(1 << bitIndex);
-}
-
 static void xorFrame(uint8_t state[16], uint8_t frame) {
     state[4] ^= frame << 4; // S36-S38
 }
@@ -35,10 +25,11 @@ static void keyedPermutation(uint8_t state[16], const uint8_t key[16], int round
         uint8_t keyBit = getBit(key, i % 128);
 
         uint8_t feedbackBit = firstBit ^ secondBit ^!(thirdBit & fourthBit) ^ fifthBit ^ keyBit;
-        for (int j = 0; j < 127; j++) {
-            setBit(state, j, getBit(state, j + 1));
+        // Shift one byte at a time instead of one bit at a time.
+        for (int j = 0; j < 15; j++) {
+            state[j] = (state[j] >> 1) | ((state[j + 1] & 1) << 7);
         }
-        setBit(state, 127, feedbackBit);
+        state[15] = (state[15] >> 1) | (feedbackBit << 7);
     }
 }
 
