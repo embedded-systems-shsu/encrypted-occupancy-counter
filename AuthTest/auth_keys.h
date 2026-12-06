@@ -3,8 +3,7 @@
 
 #include <stdint.h>
 
-// These are gonna be our public classroom demo keys! Replace both in the local Mbed copies with
-// the same two private random keys before using this outside a demo :3
+// Shared classroom demo keys. Kr is defined in the secure LPC main.
 static const uint8_t K1[16] = {
     0x21, 0x6d, 0x87, 0x3a, 0x49, 0x10, 0xc2, 0x5e,
     0x9b, 0x77, 0x04, 0xf1, 0x62, 0x35, 0xa8, 0xdc

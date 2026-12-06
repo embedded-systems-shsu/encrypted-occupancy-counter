@@ -7,6 +7,12 @@
 #include "audio_task5.h"
 #include "auth_wire.h"
 
+// Board A supplies Kr to Board B during key exchange.
+const uint8_t Kr[16] = {
+    0x12, 0x34, 0x56, 0x78, 0x90, 0xab, 0xcd, 0xef,
+    0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88
+};
+
 DigitalIn optoSensor(p11);
 nRF24L01P my_nrf24l01p(p5, p6, p7, p8, p9, p10);
 Timer timer;
@@ -57,14 +63,14 @@ int main() {
     display_set_capacity(MAX_OCCUPANCY);
     display_set_occupancy(0);
     audio_t5_init(auth_encrypt_audio, auth_decrypt_audio, radioSend24, loadSound);
-    readBootSeed(true);
+    auth_init(true, readBootNumber());
     timer.start();
     sensorThread.start(countEntries);
     printf("Board A waiting for authentication\n");
 
     while (true) {
         if (!sessionReady()) {
-            if (!respondVerify() || !respond_keys()) {
+            if (!respondVerify() || !respond_keys(Kr)) {
                 clear();
                 continue;
             }

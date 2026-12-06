@@ -8,11 +8,10 @@
 
 static bool valid = false;
 static bool ready = false;
-static bool seeded = false;
+static bool initialized = false;
 static uint8_t originalChallenge[c_size];
 static uint8_t sessionKey[k_size];
 static uint8_t bootPrefix[8];
-static uint8_t privateSeed[16];
 static uint8_t context[24]; // Authentication request and response nonces
 static uint8_t peerPrefix[8];
 static uint32_t nextCounter = 0;
@@ -26,15 +25,13 @@ void clear() {
     lastPeerCounter = 0;
 }
 
-void auth_init(bool boardA, const uint8_t seed[24]) {
+void auth_init(bool boardA, uint32_t bootNumber) {
     clear();
-    memcpy(bootPrefix, seed, 8);
-    // Keep the two boards' nonce spaces separate.
-    bootPrefix[0] &= 0x7f;
-    if (boardA) bootPrefix[0] |= 0x80;
-    memcpy(privateSeed, seed + 8, 16);
+    memset(bootPrefix, 0, sizeof(bootPrefix));
+    bootPrefix[0] = boardA ? 1 : 2;
+    for (int i = 0; i < 4; i++) bootPrefix[4 + i] = bootNumber >> (8 * i);
     nextCounter = 0;
-    seeded = true;
+    initialized = bootNumber != 0;
 }
 
 bool isValid() { return valid; }
@@ -42,7 +39,7 @@ bool is_valid() { return isValid(); }
 bool sessionReady() { return ready; }
 
 static bool makeNonce(uint8_t nonce[12]) {
-    if (!seeded || nextCounter == 0xffffffffUL) return false;
+    if (!initialized || nextCounter == 0xffffffffUL) return false;
     nextCounter++;
     memcpy(nonce, bootPrefix, 8);
     for (int i = 0; i < 4; i++) nonce[8 + i] = nextCounter >> (8 * i);
@@ -55,15 +52,10 @@ static uint32_t nonceCounter(const uint8_t nonce[12]) {
     return value;
 }
 
-// Derive fresh challenge/key bytes from the private random boot seed.
-static bool randomBytes(uint8_t output[16]) {
-    uint8_t nonce[12], zero[16] = {}, tag[8];
-    const uint8_t ad[] = {'R', 'N', 'G', 16};
-    if (!makeNonce(nonce)) return false;
-    return ae_encrypt(privateSeed, nonce, ad, sizeof(ad), zero, 16, output, tag);
+bool challange() {
+    memset(originalChallenge, 0, sizeof(originalChallenge));
+    return makeNonce(originalChallenge);
 }
-
-bool challange() { return randomBytes(originalChallenge); }
 
 // Hudson's challenge and tag comparisons.
 bool verify_c(const uint8_t challenge[], int length) {
@@ -110,7 +102,8 @@ static bool receiveProtected(uint16_t code, uint8_t step, const uint8_t encrypti
     if (length < 0 || length > 32 || !receiveFrame(code, step, frame, length + 20)) return false;
     memcpy(nonce, frame, 12);
     uint32_t count = nonceCounter(nonce);
-    if ((nonce[0] & 0x80) == (bootPrefix[0] & 0x80) || count == 0) return false;
+    uint8_t peerBoard = bootPrefix[0] == 1 ? 2 : 1;
+    if (nonce[0] != peerBoard || count == 0) return false;
     if (checkPeer && (memcmp(nonce, peerPrefix, 8) != 0 || count <= lastPeerCounter)) return false;
     int adLength = makeAD(ad, code, step, length, contextLength);
     if (!ae_decrypt(encryptionKey, nonce, ad, adLength, frame + 12, length, frame + 12 + length, plain)) return false;
@@ -161,11 +154,11 @@ bool start_keys() {
     return true;
 }
 
-bool respond_keys() {
-    if (!isValid()) return false;
+bool respond_keys(const uint8_t Kr[16]) {
+    if (!isValid() || !Kr) return false;
     uint8_t nonce[12], echoedKey[16];
     if (!receiveProtected(key, 1, K1, nullptr, 0, 24, nonce, true)) return false;
-    if (!randomBytes(sessionKey)) return false;
+    memcpy(sessionKey, Kr, sizeof(sessionKey));
     if (!sendProtected(key, 2, KTx, sessionKey, 16, 24, nonce)) return false;
     if (!receiveProtected(key, 3, K1, echoedKey, 16, 24, nonce, true)) return false;
     if (memcmp(sessionKey, echoedKey, 16) != 0) return false;
@@ -178,16 +171,16 @@ bool respond_keys() {
 bool sendData(uint8_t data[], int length) {
     if (!sessionReady() || !data || length <= 0 || length > 32) return false;
     uint8_t sentNonce[12], nonce[12], answer[12];
-    if (!sendProtected(DATA, 1, sessionKey, data, length, 24, sentNonce)) return false;
-    if (!receiveProtected(DATA, 2, sessionKey, answer, 12, 24, nonce, true)) return false;
+    if (!sendProtected(DATA, 1, K1, data, length, 24, sentNonce)) return false;
+    if (!receiveProtected(DATA, 2, K1, answer, 12, 24, nonce, true)) return false;
     return memcmp(sentNonce, answer, 12) == 0;
 }
 
 bool receiveData(uint8_t data[], int length) {
     if (!sessionReady() || !data || length <= 0 || length > 32) return false;
     uint8_t messageNonce[12], nonce[12], decoded[32];
-    if (!receiveProtected(DATA, 1, sessionKey, decoded, length, 24, messageNonce, true)) return false;
-    if (!sendProtected(DATA, 2, sessionKey, messageNonce, 12, 24, nonce)) return false;
+    if (!receiveProtected(DATA, 1, K1, decoded, length, 24, messageNonce, true)) return false;
+    if (!sendProtected(DATA, 2, K1, messageNonce, 12, 24, nonce)) return false;
     memcpy(data, decoded, length);
     return true;
 }

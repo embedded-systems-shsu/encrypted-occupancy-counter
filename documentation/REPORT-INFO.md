@@ -67,6 +67,8 @@ Erik unplugged both boards for 10 seconds and then powered them back on. Communi
 
 Hudson wrote the authentication, data exchange and key exchange code in AuthTest/. Erik and Tyler are working on the AE engine. Samuel wrote the audio transfer code. Esra reported that she tested it with dummy encryption: a 16-note sound was sent in six fragments, reassembled and loaded. Out-of-order and duplicate fragments were handled, and a changed ciphertext was rejected in that test. The basic counting code currently sends plaintext packets.
 
+For the secure code, both boards have fixed 128-bit keys K1 and KTx. Board A also has a fixed key Kr, which it sends to Board B through the private key exchange protocol. We use K1 for authentication and encrypted counter data as shown in Dr. Rasheed's PDF, KTx to transfer Kr, and Kr for encrypted audio updates. The 96-bit nonce contains a board ID, boot number and increasing counter, with a new positive boot number entered through Tera Term each time a board starts. This keeps key handling simple and avoids needing random number generation. Our keys are public demo values, challenges are predictable, and boot number reuse can repeat nonces. The secure system still needs to be tested with the completed AE engine.
+
 ## Basic hardware test results (Dec 5-6)
 
 Erik built and flashed both boards in Mbed Studio with the display naming fix and the 200 ms debounce time. After the power cycle mentioned above, all 19 basic hardware checks passed on our actual setup.

@@ -7,10 +7,16 @@ Hudson wrote the original authentication, data exchange and key exchange functio
 Board B starts the exchanges and Board A responds. Both boards use our existing 24-byte radio setup. Each security packet has a 4-byte header (protocol code, step and fragment index) and 20 bytes for the encrypted frame. The frame contains a 12-byte nonce, ciphertext and 8-byte tag. The protocol, step, data length and handshake nonces are included in the associated data.
 
 - Authentication (0xAAAA): Board B sends an encrypted challenge under K1. A returns the challenge encrypted under K1. B checks it and sends an authenticated ACK.
-- Key exchange (0xBDEF): B sends a request. A sends a new session key encrypted under KTx. B sends the key back encrypted under K1. A compares it and sends an authenticated ACK under the new session key.
-- Data exchange (0xD5AB): Each board encrypts its timestamped counter packet under the session key. The receiver checks the tag and sends an encrypted ACK containing the accepted packet's nonce. B sends exits first, then A sends its entry count and occupancy.
+- Key exchange (0xBDEF): B sends a request. A sends its fixed key Kr encrypted under KTx. B sends the key back encrypted under K1. A compares it and sends an authenticated ACK under Kr.
+- Data exchange (0xD5AB): Each board encrypts its timestamped counter packet under K1. The receiver checks the tag and sends an encrypted ACK containing the accepted packet's nonce. B sends exits first, then A sends its entry count and occupancy.
 
-Each board uses a fresh random boot seed entered through serial. Nonces have a boot prefix and increasing counter. The session uses both authentication nonces, and the receiver checks the peer prefix and increasing counter before accepting data. The two demo keys in auth_keys.h are public example keys for class. Both boards would need matching privately provisioned keys for actual security. The custom AE algorithm is from Dr. Rasheed's PDF and is intended for our course project.
+## Keys and nonces
+
+Both boards have fixed 128-bit keys K1 and KTx in auth_keys.h. Board A has a third fixed key, Kr, in its secure main. Board B receives Kr during key exchange and stores it in sessionKey. We use K1 for authentication and counter data, KTx for sending Kr, and Kr for audio. The counter exchange follows the key choice in Dr. Rasheed's data exchange diagram.
+
+Each 12-byte nonce contains a 4-byte board ID, a 4-byte boot number and a 4-byte message counter (little-endian). At startup we enter a new positive boot number in Tera Term. Both boards can use the same number, since their IDs are different. For example, use 1 on both boards for the first run and 2 on both for the next. Never reuse a boot number on the same board while using the same keys, even after reflashing. The message counter increases for each encryption and also supplies the changing authentication challenge. Reconnecting without restarting keeps the counter going.
+
+The receiver checks the peer nonce prefix and counter during an established connection. The authentication nonces are also part of the associated data. Our keys are public classroom demo values, and the challenge is predictable. Boot numbers are tracked manually, so reusing one can repeat nonces. We do not have persistent replay tracking across restarts or production-level key management.
 
 The secure mains are in secure/. The basic mains remain available for hardware testing. Sensor counting runs in a separate thread so the board can keep sampling while waiting for radio responses. If a secure exchange fails, both boards try to authenticate again without clearing their counts. Both boards still need to start a new counting session together if either is reset.
 
@@ -20,7 +26,7 @@ The AE engine and secure hardware exchanges still need to be tested together aft
 
 ## Audio
 
-Samuel wrote audio_task5.cpp and audio_task5.h, including the packet format and the code for splitting and putting sounds back together. Erik connected his callbacks to the session encryption and radio functions. The sound ID, sequence, version and length are checked with the authentication tag. Old updates are rejected. Esra's buzzer_load_sound() checks and loads the new notes.
+Samuel wrote audio_task5.cpp and audio_task5.h, including the packet format and the code for splitting and putting sounds back together. Erik connected his callbacks to the AE functions using Kr and to the radio functions. The sound ID, sequence, version and length are checked with the authentication tag. Old updates within the connection are rejected. Esra's buzzer_load_sound() checks and loads the new notes.
 
 Board B uses its blue user button to send a new sound to Board A. Hold the button for about half a second and release it. Each successful update moves to the next sound (entry, exit, warning, then back to entry). The replacement notes are in sendSound() in secure/NUCLEO-F411RE/main.cpp. Each note is a frequency in Hz and a duration in ms. Samuel's code supports up to 16 notes per sound and uses up to six 24-byte packets. The current button presets use two notes each.
 
