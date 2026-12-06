@@ -19,7 +19,7 @@ public:
             previous = blocked;
             changed = now;
         }
-        if (blocked != stable && now - changed >= 20) {
+        if (blocked != stable && now - changed >= 200) {
             stable = blocked;
             return stable;
         }
