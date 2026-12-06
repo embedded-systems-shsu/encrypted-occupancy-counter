@@ -37,6 +37,14 @@ We also need the two microcontroller boards to communicate wirelessly, with auth
 
 The project originally called for two LPC1768 boards. While testing, we found that the second LPC1768 had an old firmware version (`16457`) with a known timing issue. Its serial connection wasn't working either. We looked into updating it, but the firmware files we needed were no longer available from the original servers. Dr. Rasheed gave us an STM32 Nucleo-F411RE to use as Board B instead.
 
+## Circuit diagram
+
+Here's the wiring for both boards, including the radios, sensors, display and buzzer.
+
+![Circuit diagram](documentation/circuit-diagram.png)
+
+[View full-size diagram](documentation/circuit-diagram.png) | [Editable draw.io file](documentation/circuit-diagram.drawio)
+
 ## Progress so far
 
 These are the things we've worked through or still need to finish:
@@ -51,7 +59,8 @@ These are the things we've worked through or still need to finish:
 - [x] Set up the seven-segment display and buzzer.
 - [x] Connect the photoelectric sensors.
 - [x] Write the entry/exit counting logic and test the basic system on both boards.
-- [ ] Finish and test our AE engine and secure communication.
+- [x] Complete the AE engine and pass the AE and audio tests on a computer.
+- [ ] Test secure communication on both boards.
 - [ ] Put everything together and test the full system.
 - [ ] Document the final results and demo.
 
