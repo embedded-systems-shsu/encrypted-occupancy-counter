@@ -54,12 +54,12 @@ static const uint8_t DIGIT_SEGS[10] = {
 #define SEG_BLANK  0x00
 
 // ---- Display state (shared between threads -> protected by a Mutex) ----
-enum DisplayMode { MODE_NORMAL, MODE_WARNING, MODE_FULL };
+enum DisplayMode { DISPLAY_NORMAL, DISPLAY_WARNING, DISPLAY_FULL };
 
 static Mutex       stateLock;
 static int         occupancy     = 0;
 static int         capacity      = DISPLAY_DEFAULT_CAPACITY;
-static DisplayMode mode          = MODE_NORMAL;
+static DisplayMode mode          = DISPLAY_NORMAL;
 static int         lastDirection = +1;      // +1 = entering, -1 = leaving
 static Kernel::Clock::time_point lastActivity; // time of the last count change
 static bool        rawMode       = false;
@@ -115,11 +115,11 @@ static void buildFrame(uint8_t f[4]) {
     }
 
     switch (m) {
-        case MODE_FULL:
+        case DISPLAY_FULL:
             f[0] = SEG_F; f[1] = SEG_U; f[2] = SEG_L; f[3] = SEG_L;
             break;
 
-        case MODE_WARNING: {
+        case DISPLAY_WARNING: {
             // Blink: 500 ms on, 500 ms off
             bool on = ((now.time_since_epoch() / 500ms) % 2) == 0;
             if (on) numberFrame(n, f);
@@ -127,7 +127,7 @@ static void buildFrame(uint8_t f[4]) {
             break;
         }
 
-        default: // MODE_NORMAL
+        default: // DISPLAY_NORMAL
             if (now - last > DISPLAY_IDLE_TIMEOUT) {
                 int step = (now.time_since_epoch() / 150ms) % 8;
                 arrowFrame(dir, step, f);
@@ -199,16 +199,16 @@ bool display_set_occupancy(int n) {
     // turns off below 85%, so the display does not flicker around 90%.
 
     if (n >= capacity) {
-        mode = MODE_FULL;
-    } else if (mode == MODE_FULL) {
-        mode = (n >= warnOff) ? MODE_WARNING : MODE_NORMAL;
-    } else if (mode == MODE_NORMAL && n >= warnOn) {
-        mode = MODE_WARNING;
-    } else if (mode == MODE_WARNING && n < warnOff) {
-        mode = MODE_NORMAL;
+        mode = DISPLAY_FULL;
+    } else if (mode == DISPLAY_FULL) {
+        mode = (n >= warnOff) ? DISPLAY_WARNING : DISPLAY_NORMAL;
+    } else if (mode == DISPLAY_NORMAL && n >= warnOn) {
+        mode = DISPLAY_WARNING;
+    } else if (mode == DISPLAY_WARNING && n < warnOff) {
+        mode = DISPLAY_NORMAL;
     }
 
-    bool warningStarted = (old == MODE_NORMAL && mode == MODE_WARNING);
+    bool warningStarted = (old == DISPLAY_NORMAL && mode == DISPLAY_WARNING);
 
     stateLock.unlock();
     return warningStarted;
