@@ -3,87 +3,116 @@
 **Sam Houston State University (SHSU)**  
 **COSC 4347: Embedded System Design and IoT**
 
-## About the project
+For our group project, we built an occupancy counter using two microcontrollers, photoelectric sensors, wireless communication and authenticated encryption. The system keeps track of people entering and leaving a room, shows the occupancy on a four-digit seven-segment display, and plays sounds for entries, exits and capacity warnings.
 
-For our COSC 4347 group project, we're building an occupancy counter that keeps track of people entering and leaving a room or building. The system uses photoelectric sensors to detect people passing through an entrance, updates the current occupancy count, and shows the count on a four-digit seven-segment display.
+**[View photos and videos - full media gallery](documentation/MEDIA.md)**
 
-We also need the two microcontroller boards to communicate wirelessly, with authentication and encryption for the data being sent between them. The project includes a buzzer for entry and exit sounds and a "FULL" indication when the space reaches its maximum capacity.
+## Project demo
 
-## What the system needs to do
+The full 3-minute demo shows authentication and key exchange, entry and exit counting, automatic reconnection, capacity warnings, idle animations and encrypted wireless sound updates. Turn on the sound to hear the buzzer! We temporarily set the maximum occupancy to 10 for the demo.
 
-- **Count entries and exits:** Use two photoelectric beam sensors, placed about 1 meter apart near a doorway, to detect people entering and another sensor to detect people leaving. Entries add to the count, and exits subtract from it.
-- **Keep track of occupancy:** Combine the entry and exit counts to get the number of people currently inside. The counting logic also needs to account for possible errors when people use the same doorway in both directions (i.e. if the count would drop below zero, that must be prevented).
-- **Send data wirelessly:** Use nRF24L01+ 2.4 GHz radio modules to exchange timestamped counter data between the boards.
-- **Authenticate and encrypt messages:** Implement Dr. Rasheed's three communication protocols and AE algorithm. We use fixed keys and a boot number with a message counter to make nonces. See [Security integration](documentation/SECURITY-INTEGRATION.md) for the details.
-- **Display the count:** Show the current occupancy on a four-digit seven-segment display. The project calls for a maximum count of 9,999, a `FULL` message at capacity, and animated directional arrows when nobody is passing through.
-- **Play entry and exit sounds:** Use a buzzer with different sounds for entering and leaving.
+https://github.com/user-attachments/assets/3a3e9392-5438-4bb0-9c72-8f9c8e0f1369
+
+[Watch or download the demo](assets/videos/00-encrypted-occupancy-counter-demo.mp4)
+
+| Entry counting | Near-capacity warning and FULL |
+| :---: | :---: |
+| ![Entry counting](assets/entry-counting.gif) | ![Capacity warning and FULL](assets/capacity-warning-full.gif) |
+
+## Our setup
+
+| Board A - LPC1768 | Board B - NUCLEO-F411RE |
+| :---: | :---: |
+| [![Board A with its display, buzzer and entry sensors](assets/board-a-lpc1768.jpg)](assets/board-a-lpc1768.jpg) | [![Board B with its radio and exit sensor](assets/board-b-nucleo-f411re.jpg)](assets/board-b-nucleo-f411re.jpg) |
+| Detects entries, calculates occupancy, drives the display and plays sounds. | Detects exits and sends counts and sound updates to Board A. |
+
+## Features
+
+- Entry and exit detection with a 200 ms debounce time.
+- Occupancy counting with underflow protection and cumulative exit totals to help recover missed messages.
+- Four-digit display with a normal capacity of 9999, blinking near-capacity warning, `FULL` at capacity and directional idle animations.
+- Bidirectional wireless communication using nRF24L01+ radios, with authentication, key exchange and encrypted data exchanges.
+- An authenticated encryption (AE) engine implemented in C++ using Dr. Rasheed's algorithm (128-bit key and state, 96-bit nonce, 64-bit tag).
+- Different entry, exit and warning sounds, with encrypted wireless replacement sounds triggered by the blue user button on Board B.
+- Automatic reauthentication when secure communication is interrupted.
 
 ## Hardware and software
 
 | Part or tool | What we're using it for |
 | --- | --- |
-| NXP LPC1768 Mbed board (Board A) | One of the two microcontrollers |
-| STM32 Nucleo-F411RE (Board B) | Second microcontroller, replacing an older LPC1768 |
-| nRF24L01+ radio modules | Wireless communication between the boards |
-| Photoelectric beam sensors | Detecting people entering and leaving |
-| Four-digit seven-segment display | Showing occupancy and status messages |
-| Buzzer | Entry and exit sounds |
-| Optical isolator / signal conditioning | Connecting the sensors to 3.3 V microcontroller inputs |
-| Mbed Studio with Mbed OS 6.17.0 | Writing and building the firmware |
-| Tera Term | Viewing serial output for testing and debugging |
-| STM32CubeProgrammer | Updating the Nucleo board's interface firmware |
+| NXP LPC1768 Mbed board (Board A) | Entry detection, occupancy, display and buzzer |
+| STM32 Nucleo-F411RE (Board B) | Exit detection and sound updates |
+| Two nRF24L01+ radios | 2.4 GHz wireless communication |
+| Photoelectric sensors | Split entry sensor and combined exit sensor |
+| 5642AS common-cathode seven-segment display | Four-digit occupancy display |
+| Buzzer | Entry, exit and warning sounds |
+| Resistors, NPN transistors and 3.3 V regulator | Display switching and sensor signal conditioning |
+| Mbed Studio with Mbed OS 6.17.0 | Building and flashing the C++ firmware |
+| Tera Term | Serial output and boot number input |
 
-### Why we're using two different boards
+### Circuit diagram
 
-The project originally called for two LPC1768 boards. While testing, we found that the second LPC1768 had an old firmware version (`16457`) with a known timing issue. Its serial connection wasn't working either. We looked into updating it, but the firmware files we needed were no longer available from the original servers. Dr. Rasheed gave us an STM32 Nucleo-F411RE to use as Board B instead.
+![Circuit diagram for both boards](documentation/circuit-diagram.png)
 
-## Circuit diagram
+[View full-size diagram](documentation/circuit-diagram.png) | [Editable draw.io file](documentation/circuit-diagram.drawio) | [Hardware close-ups](documentation/MEDIA.md#hardware-pictures)
 
-Here's the wiring for both boards, including the radios, sensors, display and buzzer.
+### Why we used two different boards
 
-![Circuit diagram](documentation/circuit-diagram.png)
+Our original plan was to use two LPC1768 boards. The second one had old interface firmware (16457), timing problems and a serial connection that wasn't working. Dr. Rasheed gave us a Nucleo-F411RE to use as Board B instead.
 
-[View full-size diagram](documentation/circuit-diagram.png) | [Editable draw.io file](documentation/circuit-diagram.drawio)
+## How it works
 
-## Progress so far
+Board A counts entries locally. Board B sends its running exit total to Board A, which calculates how many new exits occurred and sends its updated occupancy back to Board B. Both boards keep sampling their sensors while wireless communication is in progress.
 
-These are the things we've worked through or still need to finish:
+The secure firmware uses three communication protocols: authentication, key exchange and data exchange. We use fixed 128-bit classroom demo keys and nonces made from the board ID, boot number and message counter. Board A shares the audio key during key exchange. The audio data is encrypted, split into radio packets, reassembled and checked before replacing a sound.
 
-- [x] Confirmed that we're using Mbed OS 6.17.0.
-- [x] Got Board A (LPC1768) running and printing serial output to Tera Term.
-- [x] Tracked down the firmware and timing problems on the original second LPC1768.
-- [x] Switched Board B to the STM32 Nucleo-F411RE.
-- [x] Set the Nucleo's `JP5` jumper to `U5V` for USB power and updated its interface firmware.
-- [x] Tested the Nucleo with a blinking LED program and serial output to Tera Term.
-- [x] Get the nRF24L01+ radios communicating between the two boards.
-- [x] Set up the seven-segment display and buzzer.
-- [x] Connect the photoelectric sensors.
-- [x] Write the entry/exit counting logic and test the basic system on both boards.
-- [x] Complete the AE engine and pass the AE and audio tests on a computer.
-- [ ] Test secure communication on both boards.
-- [ ] Put everything together and test the full system.
-- [ ] Document the final results and demo.
+See [Security integration](documentation/SECURITY-INTEGRATION.md) for the protocol and key details.
 
-## Code and testing notes
+## Testing and results
 
-We're using Mbed OS 6.17.0, so some older Mbed examples won't compile as written. In particular, the old `Serial` class gave us trouble. `printf()` or `BufferedSerial` works better with our setup.
+We tested the individual components, the software on a computer, and the complete system on both boards. All 19 basic hardware tests passed, and we later tested the encrypted counting system and all three wireless sound updates successfully.
 
-We also have example nRF24L01+ driver files (`nRF24L01P.cpp` and `nRF24L01P.h`) and an example `main.cpp` to help us get started with radio communication. We'll need to match the pin definitions to whichever board we're testing.
+| Problem we ran into | What we changed |
+| --- | --- |
+| Exits sometimes caused false entries | Increased the sensor debounce from 20 ms to 200 ms |
+| Encrypted exits took about 3-4 seconds to update the display | Optimized the AE state shift to work a byte at a time; exit updates now take less than a second |
+| False entries returned with the longer replacement exit sound | Shortened each of its two notes to 80 ms |
+| Occasional loss of secure communication | The boards automatically reconnect and resume exchanging counts; the demo shows one recovery |
 
-If something breaks or we find a hardware-specific issue, we should add the details here or in the repo so nobody has to troubleshoot the same problem twice.
+The cause of the occasional radio interruptions and the exact electrical cause of the false entries are still unknown. Our keys are public demo values and boot numbers must be tracked manually. The project is a classroom prototype.
+
+[Detailed report notes and test results](documentation/REPORT-INFO.md) | [Test recordings and pictures](documentation/MEDIA.md)
+
+## Building and running
+
+We used Mbed Studio with Mbed OS 6.17.0 and the matching LPC1768 or NUCLEO_F411RE target. Use the secure mains for the final system.
+
+1. Create or open an Mbed OS 6.17.0 project. Copy the shared source and header files from the repo root, `AuthTest/` and `secure/secure_start.h` into its application folder.
+2. For Board A, use `secure/LPC1768/main.cpp` and the display and buzzer files in `LPC1768/`. Build and flash the LPC1768.
+3. For Board B, use `secure/NUCLEO-F411RE/main.cpp` and remove the LPC1768-specific display and buzzer files from its Mbed build. Build and flash the Nucleo. Keep only one main.cpp in each build.
+4. Open both boards in Tera Term and enter a new positive boot number for each board. Use a previously unused number on each board with the same keys. Both boards can use the same number because their board IDs differ.
+5. Wait for authentication and key exchange to complete. Block the entry or exit beam to count someone. Hold the blue button on Board B for about half a second and release it to send a new sound (entry, exit, warning, then back to entry).
+
+Reset both boards together to start a fresh counting session, using fresh boot numbers. The normal capacity is set in `counter.h`.
+
+## Repository layout
+
+| File or folder | Contents |
+| --- | --- |
+| [`secure/`](secure/) | Final encrypted firmware for both boards |
+| [`LPC1768/`](LPC1768/) and [`NUCLEO-F411RE/`](NUCLEO-F411RE/) | Earlier plaintext firmware; display and buzzer drivers in LPC1768 |
+| [`AuthTest/`](AuthTest/) | Authentication, key exchange and encrypted communication |
+| [`ae.cpp`](ae.cpp) and [`ae.h`](ae.h) | Authenticated encryption engine |
+| [`audio_task5.cpp`](audio_task5.cpp) and [`audio_task5.h`](audio_task5.h) | Wireless sound packet handling |
+| [`counter.h`](counter.h), [`packet.h`](packet.h) | Shared counting logic and counter packet format |
+| [`tests/`](tests/) | Computer tests for AE, audio and counting |
+| [`documentation/`](documentation/) | Circuit diagram, report notes, tests and security details |
+| [`assets/`](assets/) | Hardware pictures and demo recordings |
 
 ## Team members
 
-- Erik Barbieri
-- Tyler Byars
-- Hudson Boles
-- Esra Gurbuz
-- Samuel Rubio
-
-## Working on the repo
-
-We'll use this repo to keep our code, testing notes, and project documentation together. Team members can make their changes on separate branches and merge into `main` once they've tested them. A second person's approval isn't required, but it's still helpful to leave a quick note about what changed, especially if it involves wiring, pins, or board setup.
+Erik Barbieri, Hudson Boles, Tyler Byars, Esra Gurbuz, and Samuel Rubio.
 
 ## Third-party code
 
-The `nRF24L01P` driver files were originally written by Owen Edwards (2010) and include a GNU GPL v3-or-later license notice. We'll keep the original copyright and license notices with those files if we add them to the repo.
+The `nRF24L01P` driver files were originally written by Owen Edwards (2010) and include a GNU GPL v3-or-later license notice. The original copyright and license notices are kept in those files.

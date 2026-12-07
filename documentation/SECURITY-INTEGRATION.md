@@ -1,6 +1,6 @@
 # Security integration
 
-Hudson wrote the original authentication, data exchange and key exchange functions in AuthTest/. Erik connected them to the shared AE engine and the radio setup. Tyler is working on AE parts A-C, and Erik wrote parts D-G.
+Hudson wrote the original authentication, data exchange and key exchange functions in AuthTest/. Erik connected them to the shared AE engine and the radio setup. Tyler wrote AE parts A-C, and Erik wrote parts D-G. The state shifting loop was later optimized to work a byte at a time.
 
 ## Communications
 
@@ -22,7 +22,7 @@ The secure mains are in secure/. The basic mains remain available for hardware t
 
 Two small fixes to the provided radio driver: check the RX FIFO's reported pipe even after the receive flag is cleared, and stop waiting after 100 ms if a transmit never finishes. These are potential reliability improvements; the earlier radio outage's cause is still unknown.
 
-The AE engine and secure hardware exchanges still need to be tested together after Tyler finishes A-C.
+The completed AE engine passed our computer tests, and the secure exchanges worked on both physical boards. See [REPORT-INFO.md](REPORT-INFO.md) for the results and limitations.
 
 ## Audio
 
@@ -32,4 +32,4 @@ Board B uses its blue user button to send a new sound to Board A. Hold the butto
 
 B tells A that a sound update is coming in its encrypted counter packet. After the regular counter exchange, B sends the encrypted sound and A sends back an encrypted result. Both sensor threads keep counting during the transfer.
 
-The complete AE engine and the audio transfer still need to be tested on the boards.
+All three wireless sound updates worked on the boards. The replacement exit sound was shortened to two 80 ms notes to prevent false entries during exits.
