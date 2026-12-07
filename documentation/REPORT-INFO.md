@@ -65,7 +65,7 @@ Erik unplugged both boards for 10 seconds and then powered them back on. Communi
 
 ## Security and audio
 
-Hudson wrote the original authentication, data exchange and key exchange code in AuthTest/. Erik integrated it with the AE engine and radio driver. Tyler completed AE parts A-C (keyed permutation, initialization and associated data processing), and Erik implemented parts D-G (encryption, tag generation, decryption and verification) and the shared AE functions. Samuel wrote the audio transfer code and Erik connected it to the AE and radio functions and Esra's buzzer driver. Esra also tested the original audio code using dummy encryption before the AE engine was ready.
+Hudson wrote the original authentication, data exchange and key exchange code in the original AuthTest/ folder (now in firmware/Shared/). Erik integrated it with the AE engine and radio driver. Tyler completed AE parts A-C (keyed permutation, initialization and associated data processing), and Erik implemented parts D-G (encryption, tag generation, decryption and verification) and the shared AE functions. Samuel wrote the audio transfer code and Erik connected it to the AE and radio functions and Esra's buzzer driver. Esra also tested the original audio code using dummy encryption before the AE engine was ready.
 
 The AE engine in ae.cpp uses a 128-bit state and key, a 96-bit nonce and a 64-bit authentication tag. It processes data in 4-byte blocks, including partial final blocks, and uses least-significant-bit-first bit ordering. It supports up to 249 bytes of plaintext and 249 bytes of associated data, which is enough for our messages. The decrypt function verifies the tag before copying plaintext to the caller. Tyler's original implementation passed our computer tests when he finished it on Dec 6. We later optimized the shifting loop (see below).
 
@@ -131,7 +131,7 @@ The November 28 repo mains were used for the original hardware tests. The counti
 
 When Erik first flashed the secure firmware to Board B, Mbed Studio reported success and the programmer LED flashed normally, but Tera Term still printed "Board B ready (plaintext test)". Board A was correctly asking for a boot number. That message only exists in the basic Nucleo main, which showed that Board B was still running the plaintext firmware, rather than failing at encryption or authentication.
 
-The troubleshooting steps were to check that the main came from secure/NUCLEO-F411RE/, save the files, rebuild for the correct target (deleted its generated BUILD folder), flash again and reset the board with the correct Tera Term port open. Erik confirmed that the secure firmware then worked. The basic and secure main files are kept separate, so it is important to select the right one when building.
+The troubleshooting steps were to check that the main came from the original secure/NUCLEO-F411RE/ folder (now firmware/NUCLEO-F411RE/), save the files, rebuild for the correct target (deleted its generated BUILD folder), flash again and reset the board with the correct Tera Term port open. Erik confirmed that the secure firmware then worked. The final encrypted mains are now in firmware/ and the basic mains are in archive/plaintext-counting/ to make this easier to avoid.
 
 ## Improving encryption performance (Dec 6)
 
@@ -157,7 +157,7 @@ During the recorded demo, Board B registered three more exits after the display 
 
 The original entry and exit sounds worked with the 200 ms sensor debounce. However, after the second wireless sound update, each exit caused a false entry on Board A, similar to the problem we saw in the basic tests. The original exit sound has two tones lasting 100 and 150 ms, with a 40 ms gap. The first replacement sound used two continuous tones (1800 Hz for 200 ms and 500 Hz for 300 ms), for a total of 500 ms.
 
-We suspected that the longer continuous buzzer signal interfered with the entry sensor long enough to get through the debounce. We wanted to avoid increasing debounce further because it could cause short real beam blockages to be missed. Erik shortened the two replacement tones to 80 ms each (160 ms total) in secure/NUCLEO-F411RE/main.cpp, leaving both frequencies and all other code unchanged. This only required a new build for Board B. The updated sound remained distinguishable, and Erik confirmed that the false-entry problem was resolved on the physical setup.
+We suspected that the longer continuous buzzer signal interfered with the entry sensor long enough to get through the debounce. We wanted to avoid increasing debounce further because it could cause short real beam blockages to be missed. Erik shortened the two replacement tones to 80 ms each (160 ms total) in what is now firmware/NUCLEO-F411RE/main.cpp, leaving both frequencies and all other code unchanged. This only required a new build for Board B. The updated sound remained distinguishable, and Erik confirmed that the false-entry problem was resolved on the physical setup.
 
 We have not confirmed the exact electrical mechanism with measurements, so plz describe buzzer-related interference as a suspected cause. The tested solution was just shortening the replacement exit sound.
 
@@ -174,11 +174,11 @@ The three existing C++ test programs were run again against the final repo snaps
 The AE expected values came from a separate implementation of our interpretation of Dr. Rasheed's steps. The audio test uses the actual AE engine with test callbacks and in-memory packets, so it checks the audio logic but is not a physical radio test. The tests can be reproduced from the repo root with g++:
 
 ```sh
-g++ -std=c++11 -O2 -I . tests/ae_test.cpp ae.cpp -o ae_test
+g++ -std=c++11 -O2 -I firmware/Shared tests/ae_test.cpp firmware/Shared/ae.cpp -o ae_test
 ./ae_test
-g++ -std=c++11 -O2 -I . tests/audio_test.cpp audio_task5.cpp ae.cpp -o audio_test
+g++ -std=c++11 -O2 -I firmware/Shared tests/audio_test.cpp firmware/Shared/audio_task5.cpp firmware/Shared/ae.cpp -o audio_test
 ./audio_test
-g++ -std=c++11 -O2 -I . tests/counter_test.cpp -o counter_test
+g++ -std=c++11 -O2 -I firmware/Shared tests/counter_test.cpp -o counter_test
 ./counter_test
 ```
 
@@ -232,7 +232,7 @@ Erik recorded the final working system and added short captions without narratio
 ## User's manual notes (final secure version)
 
 1. Power the sensors and connect both boards to USB. Use the wiring shown in the circuit diagram. Build with Mbed Studio, Mbed OS 6.17.0 and the correct target for each board.
-2. Use the main.cpp files under secure/LPC1768/ and secure/NUCLEO-F411RE/, not the plaintext test mains. Both need the shared radio, counter, packet, AE, audio, authentication and secure startup files. Only Board A needs the display and buzzer driver files. When using one Mbed project for both targets, keep only the appropriate main and driver files in the active project.
+2. Copy all the files in firmware/Shared/ into the Mbed project, along with the files in firmware/LPC1768/ for Board A or firmware/NUCLEO-F411RE/ for Board B. Only Board A needs the display and buzzer driver files. When using one Mbed project for both targets, keep only the appropriate main and driver files in the active project. See [BUILD-AND-RUN.md](BUILD-AND-RUN.md) for the file list and setup steps.
 3. Open one Tera Term window for each board. Enter a new unused positive boot number on each board when prompted. Both can use the same number if it has not been used before on either board with these keys. Wait for "Authentication and key exchange complete" on both terminals.
 4. Block the entry beam to increase occupancy and the exit beam to decrease it. Clear the beam between people. Counts stay at or above zero. The display shows warning blinking near capacity, FULL at capacity and moving dashes after about 10 seconds of inactivity in normal mode.
 5. Hold the blue user button on Board B for about half a second and release it to send a sound update. Wait for the terminal confirmation. Successful updates cycle through entry, exit and warning. Trigger the corresponding event to hear the new sound.
