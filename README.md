@@ -13,8 +13,6 @@ The full 3-minute demo shows authentication and key exchange, entry and exit cou
 
 https://github.com/user-attachments/assets/3a3e9392-5438-4bb0-9c72-8f9c8e0f1369
 
-[Watch or download the demo](assets/videos/00-encrypted-occupancy-counter-demo.mp4)
-
 | Entry counting | Near-capacity warning and FULL |
 | :---: | :---: |
 | ![Entry counting](assets/entry-counting.gif) | ![Capacity warning and FULL](assets/capacity-warning-full.gif) |
