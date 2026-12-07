@@ -1,4 +1,4 @@
-# Encrypted Occupancy Counter
+# Encrypted Occupancy Counter (Video demo below)
 
 **Sam Houston State University (SHSU)**  
 **COSC 4347: Embedded System Design and IoT**
