@@ -9,7 +9,7 @@ For our group project, we built an occupancy counter using two microcontrollers,
 
 The full 3-minute demo shows authentication and key exchange, entry and exit counting, automatic reconnection, capacity warnings, idle animations and encrypted wireless sound updates. Turn on the sound to hear the buzzer! We temporarily set the maximum occupancy to 10 for the demo.
 
-<!-- FULL_DEMO_VIDEO: paste the GitHub video attachment URL on its own line below. -->
+https://github.com/user-attachments/assets/3a3e9392-5438-4bb0-9c72-8f9c8e0f1369
 
 [Watch or download the demo](assets/videos/00-encrypted-occupancy-counter-demo.mp4)
 
