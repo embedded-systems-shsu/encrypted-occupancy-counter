@@ -5,6 +5,8 @@
 
 For our group project, we built an occupancy counter using two microcontrollers, photoelectric sensors, wireless communication and authenticated encryption. The system keeps track of people entering and leaving a room, shows the occupancy on a four-digit seven-segment display, and plays sounds for entries, exits and capacity warnings.
 
+**[View photos and videos - full media gallery](documentation/MEDIA.md)**
+
 ## Project demo
 
 The full 3-minute demo shows authentication and key exchange, entry and exit counting, automatic reconnection, capacity warnings, idle animations and encrypted wireless sound updates. Turn on the sound to hear the buzzer! We temporarily set the maximum occupancy to 10 for the demo.
@@ -16,8 +18,6 @@ https://github.com/user-attachments/assets/3a3e9392-5438-4bb0-9c72-8f9c8e0f1369
 | Entry counting | Near-capacity warning and FULL |
 | :---: | :---: |
 | ![Entry counting](assets/entry-counting.gif) | ![Capacity warning and FULL](assets/capacity-warning-full.gif) |
-
-[More pictures and recordings from our hardware tests](documentation/MEDIA.md)
 
 ## Our setup
 
