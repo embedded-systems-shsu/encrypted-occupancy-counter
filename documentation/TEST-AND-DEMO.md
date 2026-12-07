@@ -1,26 +1,41 @@
 # Tests and demo stuff
 
+See [REPORT-INFO.md](REPORT-INFO.md) for detailed results, test commands, problems we encountered and their fixes. The [hardware pictures and recordings](MEDIA.md) include our earlier component and plaintext tests as well as the final encrypted demo.
+
 ## Basic hardware tests (Dec 5-6)
 
-All 19 basic hardware checks passed with both boards running the counting code and a 200 ms debounce time. See REPORT-INFO.md for the results and the issues we ran into. Screenshots and videos from Erik's tests are in Discord. The capacity was restored to 9999 after testing the warning and FULL display at 10.
+All 19 basic hardware checks passed with both boards running the plaintext counting code and a 200 ms debounce time. We used a temporary capacity of 10 for the warning and FULL tests and restored 9999 after the basic tests.
 
-## Remaining tests
+## Final encrypted tests (Dec 6)
 
-| Test | Expected behavior |
+| Test | Result |
 |---|---|
-| Completed AE engine (computer tests) | Expected ciphertext/tag match, decryption works, changed data rejected |
-| Authentication | Both boards verify the exchange |
-| Restart both boards with a new boot number | Authentication and key exchange work again |
-| Key exchange | Both boards agree on the key |
-| Encrypted count with valid tag | Count updates and ACK is received |
-| Wrong key, changed tag or replay during a connection | Message rejected or ignored without changing occupancy |
-| Encrypted sound update | New sound plays |
-| Corrupted or incomplete sound update | Previous sound retained |
-| Repeat the basic hardware tests with encryption enabled | Counting, display, sounds and idle animation still work |
-| Leave both boards running and test again | Wireless counts continue updating |
+| AE engine computer tests | Expected ciphertext and tag match; decryption works; changed data rejected |
+| Audio computer tests | Fragmentation, reassembly, invalid data and repeated update checks passed |
+| Counting computer tests | Debounce, underflow, duplicate exit totals and packet size checks passed |
+| Authentication and key exchange on the boards | Passed |
+| Encrypted counts and display | Passed; exits update in less than a second after the AE optimization |
+| Three wireless sound updates | Passed after shortening the replacement exit sound |
+| Automatic reconnection | Observed during the demo; missed exits were processed after reconnecting |
+| Counting, warning, FULL and idle animations | Demonstrated on the encrypted firmware |
 
-The computer counting tests also cover duplicate and skipped exit totals. We can check those with the final radio code if possible.
+The rejection tests above were computer tests. We did not measure long-term radio reliability or perform a formal hardware security evaluation. Occasional connection losses still occur and their cause is unknown.
 
-## Demo
+## Recorded demo
 
-For the demo we can show the setup, entry/exit counting, FULL/idle display, authentication and encrypted messages, and the sound update. The live demo and recorded video are separate. We'll use the actual results and pictures for the report.
+[Watch the captioned demo](../assets/videos/00-encrypted-occupancy-counter-demo.mp4) (3:15). Capacity was temporarily set to 10 for recording. The repo default is 9999.
+
+| Time | Feature |
+|---|---|
+| 0:00 | Both boards start and authenticate |
+| 0:10 | Entries and exits |
+| 0:26 | Temporary disconnection and recovery |
+| 0:37 | Exit at zero |
+| 0:50 | Capacity warning and FULL |
+| 1:02 | Exits from FULL |
+| 1:25 | Directional idle animations |
+| 1:42 | Wireless entry sound update |
+| 2:07 | Wireless exit sound update |
+| 2:22 | Wireless warning sound update |
+| 2:49 | Board A and Board B terminal logs |
+
