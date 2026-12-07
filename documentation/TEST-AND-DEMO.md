@@ -2,6 +2,8 @@
 
 See [REPORT-INFO.md](REPORT-INFO.md) for detailed results, test commands, problems we encountered and their fixes. The [hardware pictures and recordings](MEDIA.md) include our earlier component and plaintext tests as well as the final encrypted demo.
 
+The final encrypted firmware is in [`firmware/`](../firmware/). See [BUILD-AND-RUN.md](BUILD-AND-RUN.md) for the Mbed setup and [tests/README.md](../tests/README.md) for the computer test commands. The earlier hardware test programs are in [`archive/`](../archive/).
+
 ## Basic hardware tests (Dec 5-6)
 
 All 19 basic hardware checks passed with both boards running the plaintext counting code and a 200 ms debounce time. We used a temporary capacity of 10 for the warning and FULL tests and restored 9999 after the basic tests.

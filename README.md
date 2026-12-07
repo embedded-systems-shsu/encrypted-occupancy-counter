@@ -13,8 +13,6 @@ The full 3-minute demo shows authentication and key exchange, entry and exit cou
 
 https://github.com/user-attachments/assets/3a3e9392-5438-4bb0-9c72-8f9c8e0f1369
 
-[Watch or download the demo](assets/videos/00-encrypted-occupancy-counter-demo.mp4)
-
 | Entry counting | Near-capacity warning and FULL |
 | :---: | :---: |
 | ![Entry counting](assets/entry-counting.gif) | ![Capacity warning and FULL](assets/capacity-warning-full.gif) |
@@ -85,29 +83,29 @@ The cause of the occasional radio interruptions and the exact electrical cause o
 
 ## Building and running
 
-We used Mbed Studio with Mbed OS 6.17.0 and the matching LPC1768 or NUCLEO_F411RE target. Use the secure mains for the final system.
+We used Mbed Studio with Mbed OS 6.17.0. The final encrypted code for both boards is in `firmware/`.
 
-1. Create or open an Mbed OS 6.17.0 project. Copy the shared source and header files from the repo root, `AuthTest/` and `secure/secure_start.h` into its application folder.
-2. For Board A, use `secure/LPC1768/main.cpp` and the display and buzzer files in `LPC1768/`. Build and flash the LPC1768.
-3. For Board B, use `secure/NUCLEO-F411RE/main.cpp` and remove the LPC1768-specific display and buzzer files from its Mbed build. Build and flash the Nucleo. Keep only one main.cpp in each build.
-4. Open both boards in Tera Term and enter a new positive boot number for each board. Use a previously unused number on each board with the same keys. Both boards can use the same number because their board IDs differ.
+1. Create or open an Mbed OS 6.17.0 project and copy all 15 files from [`firmware/Shared/`](firmware/Shared/) into its application folder.
+2. For Board A, copy all five files from [`firmware/LPC1768/`](firmware/LPC1768/) into the same folder. Select the `LPC1768` target, build and flash.
+3. For Board B, copy `main.cpp` from [`firmware/NUCLEO-F411RE/`](firmware/NUCLEO-F411RE/) instead. Remove the LPC display and buzzer files if reusing the same Mbed project. Select the `NUCLEO_F411RE` target, build and flash.
+4. Open both boards in Tera Term and enter a new positive boot number on each board. Use a previously unused number for each board with the same keys. Both boards can use the same number because their board IDs differ.
 5. Wait for authentication and key exchange to complete. Block the entry or exit beam to count someone. Hold the blue button on Board B for about half a second and release it to send a new sound (entry, exit, warning, then back to entry).
 
-Reset both boards together to start a fresh counting session, using fresh boot numbers. The normal capacity is set in `counter.h`.
+Keep one `main.cpp` in each Mbed project, along with the shared files and any drivers needed for that board. Reset both boards together to start a fresh counting session, using fresh boot numbers. The normal capacity is set in `firmware/Shared/counter.h`.
+
+[Detailed build and setup instructions](documentation/BUILD-AND-RUN.md) | [Run the computer tests](tests/README.md)
 
 ## Repository layout
 
-| File or folder | Contents |
+| Folder | Contents |
 | --- | --- |
-| [`secure/`](secure/) | Final encrypted firmware for both boards |
-| [`LPC1768/`](LPC1768/) and [`NUCLEO-F411RE/`](NUCLEO-F411RE/) | Earlier plaintext firmware; display and buzzer drivers in LPC1768 |
-| [`AuthTest/`](AuthTest/) | Authentication, key exchange and encrypted communication |
-| [`ae.cpp`](ae.cpp) and [`ae.h`](ae.h) | Authenticated encryption engine |
-| [`audio_task5.cpp`](audio_task5.cpp) and [`audio_task5.h`](audio_task5.h) | Wireless sound packet handling |
-| [`counter.h`](counter.h), [`packet.h`](packet.h) | Shared counting logic and counter packet format |
+| [`firmware/LPC1768/`](firmware/LPC1768/) | Final Board A main, display and buzzer drivers |
+| [`firmware/NUCLEO-F411RE/`](firmware/NUCLEO-F411RE/) | Final Board B main |
+| [`firmware/Shared/`](firmware/Shared/) | AE, authentication, key exchange, audio transfer, radio driver and setup, counting and packet logic, secure startup |
 | [`tests/`](tests/) | Computer tests for AE, audio and counting |
-| [`documentation/`](documentation/) | Circuit diagram, report notes, tests and security details |
-| [`assets/`](assets/) | Hardware pictures and demo recordings |
+| [`documentation/`](documentation/) | Build instructions, circuit diagram, report notes, tests and security details |
+| [`assets/`](assets/) | Hardware pictures, GIFs and demo recordings |
+| [`archive/`](archive/) | Earlier plaintext counting firmware and component tests |
 
 ## Team members
 
