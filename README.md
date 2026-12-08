@@ -48,6 +48,8 @@ https://github.com/user-attachments/assets/3a3e9392-5438-4bb0-9c72-8f9c8e0f1369
 | Mbed Studio with Mbed OS 6.17.0 | Building and flashing the C++ firmware |
 | Tera Term | Serial output and boot number input |
 
+[Labeled picture of our hardware components](documentation/MEDIA.md#project-components)
+
 ### Circuit diagram
 
 ![Circuit diagram for both boards](documentation/circuit-diagram.png)
@@ -109,7 +111,7 @@ Keep one `main.cpp` in each Mbed project, along with the shared files and any dr
 
 ## Team members
 
-Erik Barbieri, Hudson Boles, Tyler Byars, Esra Gurbuz, and Samuel Rubio.
+[Erik Barbieri](https://github.com/erikbarbieri), [Hudson Boles](https://github.com/HBCodin), [Tyler Byars](https://github.com/Buy-Ers), [Esra Gurbuz](https://github.com/EsraGurbuz), and [Samuel Rubio](https://github.com/Sotek17).
 
 ## Third-party code
 

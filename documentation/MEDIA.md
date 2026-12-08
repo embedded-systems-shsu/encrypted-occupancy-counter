@@ -29,6 +29,14 @@ https://github.com/user-attachments/assets/1dbf229b-3be6-4802-8f9f-d65f3996b67e
 
 [Full circuit diagram](circuit-diagram.png) | [Editable draw.io file](circuit-diagram.drawio)
 
+## Project components
+
+After our in-class demo, we disassembled the project to return the parts to Dr. Rasheed. Here's a picture of the hardware we used, with the individual components labeled.
+
+[![Labeled hardware components](../assets/project-components-labeled.webp)](../assets/project-components-labeled.webp)
+
+[View the original picture without labels](../assets/project-components.webp)
+
 ## Early component tests
 
 ### LED and buzzer test (Board A)
